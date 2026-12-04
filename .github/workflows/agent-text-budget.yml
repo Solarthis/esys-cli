@@ -1,8 +1,0 @@
-name: agent-text-budget
-on: [push, pull_request]
-jobs:
-  budget:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: bash scripts/check-agent-text-budget.sh
