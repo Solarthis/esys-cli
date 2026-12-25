@@ -83,11 +83,14 @@ class DatasetTests(unittest.TestCase):
                 manifest.write_text(json.dumps(document))
                 code, result = self.invoke(root, 'verify', '--manifest', manifest)
                 self.assertEqual(code, 2, invalid)
-                self.assertIn('manifest', result['error'].lower())
-            original['files'].append(original['files'][0])
-            manifest.write_text(json.dumps(original))
+                self.assertIn('relative path', result['error'], invalid)
+            duplicated = json.loads(json.dumps(original))
+            duplicated['files'].append(duplicated['files'][0])
+            manifest.write_text(json.dumps(duplicated))
             self.assertEqual(self.invoke(root, 'verify', '--manifest', manifest)[0], 2)
-            original['files'] = [{'path': 'x', 'size': True, 'sha256': '0' * 64}]
+            # two.txt is empty and False == 0, so only the type check rejects this record.
+            self.assertEqual(original['files'][1]['size'], 0)
+            original['files'][1]['size'] = False
             manifest.write_text(json.dumps(original))
             self.assertEqual(self.invoke(root, 'verify', '--manifest', manifest)[0], 2)
 

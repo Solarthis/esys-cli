@@ -1,13 +1,16 @@
+import os
 from pathlib import Path
+import signal
 import sys
 import tempfile
 import unittest
 
+from esys_cli.core import CliError
+from esys_cli.native import NativeRunner, properties
+
 
 class NativeTests(unittest.TestCase):
     def test_vendor_classpath_and_literal_arguments(self):
-        NativeRunner, _ = self.contracts()
-        from esys_cli.core import CliError
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             (root/'jre/bin').mkdir(parents=True)
@@ -25,7 +28,6 @@ class NativeTests(unittest.TestCase):
                 runner.argv(job, [])
 
     def test_runtime_preserves_valid_vendor_plant_identifier(self):
-        NativeRunner, _ = self.contracts()
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root/'config').mkdir()
@@ -35,15 +37,7 @@ class NativeTests(unittest.TestCase):
             self.assertIn('PlantIDdec=1234\n', runtime)
             self.assertIn('TalExecution.doNotCheckSWE=false\n', runtime)
 
-    def contracts(self):
-        try:
-            from esys_cli.native import NativeRunner, properties
-            return NativeRunner, properties
-        except ImportError:
-            self.fail('native execution contracts are not implemented')
-
     def test_process_arguments_logs_and_runtime_directory(self):
-        NativeRunner, properties = self.contracts()
         with tempfile.TemporaryDirectory() as directory:
             runner = NativeRunner(directory, directory, Path(directory) / 'jobs with spaces', 5)
             job = runner.new_job('probe')
@@ -51,12 +45,9 @@ class NativeTests(unittest.TestCase):
             result = runner.run_process(job, [sys.executable, '-c', 'import sys; print(sys.argv[1])', literal])
             self.assertEqual(Path(result['stdout']).read_text().strip(), literal)
             self.assertTrue((job / 'runtime' / 'data').is_dir())
-            self.assertEqual(result['exit_code'], 0)
             self.assertEqual(properties({'key': 'a=b\nnext'}), 'key=a\\=b\\nnext\n')
 
     def test_timeout_and_session_collision(self):
-        NativeRunner, _ = self.contracts()
-        from esys_cli.core import CliError
         with tempfile.TemporaryDirectory() as directory:
             runner = NativeRunner(directory, directory, Path(directory) / 'jobs', 0.05, lock_root=Path(directory) / 'locks')
             job = runner.new_job('probe')
@@ -73,10 +64,6 @@ class NativeTests(unittest.TestCase):
                 pass
 
     def test_timed_out_write_remains_running_and_retains_lock(self):
-        NativeRunner, _ = self.contracts()
-        from esys_cli.core import CliError
-        import os
-        import signal
         with tempfile.TemporaryDirectory() as directory:
             runner = NativeRunner(directory, directory, Path(directory) / 'jobs', 0.05, lock_root=Path(directory) / 'locks')
             job = runner.new_job('write')

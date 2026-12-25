@@ -1,5 +1,4 @@
 import contextlib
-import importlib.util
 import io
 import json
 from pathlib import Path
@@ -43,15 +42,9 @@ class OfflineTests(unittest.TestCase):
             with self.assertRaises(CliError):
                 parse_fa(path)
 
-    def test_package_provides_agent_interface(self):
-        self.assertIsNotNone(importlib.util.find_spec('esys_cli'), 'agent CLI package is missing')
-
     def test_xml_and_json_contracts(self):
-        try:
-            from esys_cli.core import CliError, parse_fa, parse_svt
-            from esys_cli.cli import main
-        except ImportError:
-            self.fail('offline CLI contracts are not implemented')
+        from esys_cli.core import CliError, parse_fa, parse_svt
+        from esys_cli.cli import main
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             fa = root / 'vehicle.xml'
@@ -70,10 +63,7 @@ class OfflineTests(unittest.TestCase):
             self.assertEqual(json.loads(output.getvalue())['status'], 'error')
 
     def test_bad_arguments_are_json(self):
-        try:
-            from esys_cli.cli import main
-        except ImportError:
-            self.fail('JSON argument errors are not implemented')
+        from esys_cli.cli import main
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             code = main(['not-a-command'])
