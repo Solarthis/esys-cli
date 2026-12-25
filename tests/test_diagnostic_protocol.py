@@ -3,7 +3,6 @@ import socket
 import struct
 import sys
 import threading
-import time
 import unittest
 
 from esys_cli.core import CliError
@@ -92,7 +91,7 @@ class ProtocolTests(unittest.TestCase):
         def handler(sock):
             recv_exact(sock, 12)
             sock.sendall(hsfz(bytes.fromhex('f42914ffffff'), 2))
-            time.sleep(0.2)
+            self.assertEqual(sock.recv(1), b'')
         with peer(handler) as port, self.transport(port, timeout=0.05) as client:
             with self.assertRaises(CliError):
                 client.request(0x29, bytes.fromhex('14ffffff'))

@@ -33,6 +33,11 @@ class Simulator:
 
     def __exit__(self, *args):
         self.stop.set()
+        try:
+            # Wake accept() so shutdown does not wait out the listener poll interval.
+            socket.create_connection(self.listener.getsockname(), 1).close()
+        except OSError:
+            pass
         self.worker.join(4)
         self.listener.close()
         if self.worker.is_alive():
